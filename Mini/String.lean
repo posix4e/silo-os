@@ -344,8 +344,8 @@ def extract : Function where
     .give "r"]
 
 def push : Function where
-  name := "lean_string_push"
-  about := "`String.push`. Gives up `s`."
+  name := "lean_string_push_cold"
+  about := "`String.push`, for every string: `<lean/lean.h>` writes the character itself when `s` is the caller's alone and\nhas room for four more bytes, and comes here otherwise. Gives up `s`."
   seen := some { result := object, parameters := [object, "uint32_t"] }
   parameters := ["s", "c"]
   body := [
@@ -437,6 +437,27 @@ def less : Function where
       .set "i" ("i" + 1)],
     .give (Expr.lt "size1" "size2")]
 
+def compare : Function where
+  name := "lean_string_compare"
+  about := "`compare s1 s2`, in the same order as `<`: 0 if `s1` sorts first, 1 if they are equal, 2 if `s2` does."
+  seen := some { result := "uint8_t", parameters := [object, object] }
+  parameters := ["s1", "s2"]
+  body := [
+    .set "size1" (sizeOf "s1" - 1),
+    .set "size2" (sizeOf "s2" - 1),
+    .set "shorter" "size1",
+    .branch (Expr.lt "size2" "size1") [.set "shorter" "size2"] [],
+    .set "i" 0,
+    .loop (Expr.lt "i" "shorter") [
+      .set "a" (.part 1 (bytes "s1" + "i")),
+      .set "b" (.part 1 (bytes "s2" + "i")),
+      .branch (Expr.lt "a" "b") [.give 0] [],
+      .branch (Expr.lt "b" "a") [.give 2] [],
+      .set "i" ("i" + 1)],
+    .branch (Expr.lt "size1" "size2") [.give 0] [],
+    .branch (Expr.lt "size2" "size1") [.give 2] [],
+    .give 1]
+
 def program : Program where
   about := "Strings."
   preamble := "#include \"rt.h\"\n\n/* The rules of UTF-8, in Lean (Runtime/Utf8.lean). */\nuint8_t rt_utf8_strict(uint8_t, uint8_t, uint8_t, uint8_t, size_t);\nuint64_t rt_utf8_read(uint8_t, uint8_t, uint8_t, uint8_t, size_t);\nuint64_t rt_utf8_write(uint32_t);\nuint8_t rt_utf8_claims(uint8_t, uint8_t);\n\n/* Init's, which the runtime provides. */\nlean_obj_res lean_string_to_utf8(b_lean_obj_arg s);\n"
@@ -461,6 +482,6 @@ def program : Program where
     ("rt_utf8_claims", { result := "uint8_t", parameters := ["uint8_t", "uint8_t"] })]
   functions := Checked.functions ++ [newString, byteAt, eightAscii, utf8Length, scalarSize, putScalar, mkUnchecked, mk, ofList, copyString,
     withRoom, append, eqCold, ofSize, charAt, get, getFastCold, next, nextFastCold, startsCharacter,
-    fromTrusted, extract, push, toList, toBytes, hash, sameBytes, less]
+    fromTrusted, extract, push, toList, toBytes, hash, sameBytes, less, compare]
 
 end Mini.Str

@@ -92,8 +92,8 @@ uint8_t lean_system_platform_emscripten(lean_obj_arg unit) {
     return 0;
 }
 
-/* The commit of the Lean toolchain this runtime matches (4.35.0). */
+/* The commit of the Lean toolchain this runtime matches (4.36.0). */
 lean_object * lean_get_githash(lean_obj_arg unit) {
     (void)unit;
-    return lean_mk_string("eb6cafb7290e8bd5f2937522d8d804f58f02bafc");
+    return lean_mk_string("611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9");
 }
