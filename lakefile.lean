@@ -7,7 +7,7 @@ package «silo-os»
 
 /-- The uniqueness checker: `@* T` in a signature is a value nobody else holds, proved when the code is
 compiled. Compile time only: nothing of it is in a program that uses it (THREAT_MODEL.md, "The checker"). -/
-require unique from git "https://github.com/posix4e/lean-unique" @ "68a8db8e30046fd2e91a8c3184b1a2c5782ccf40"
+require unique from git "https://github.com/posix4e/lean-unique" @ "8ff2d8c3cd784d41f88f50061e535ca194b3ef5b"
 
 /-- Byte arrays that are their holder's alone: making one, and taking a piece of one. -/
 @[default_target]
