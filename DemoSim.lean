@@ -25,14 +25,14 @@ def perform : Action → IO ByteArray
   | .selfTest => pure (ok cmdSelfTest SelfTest.digest)
 
 /-- Serves until the input ends (exit 0) or stops being frames (exit 1). -/
-partial def serve (decoder : Wire.Decoder) : IO UInt32 := do
+partial def serve (decoder : @* Wire.Decoder) : IO UInt32 := do
   let chunk ← Platform.read 4096
   if chunk.isEmpty then return 0
   match decoder.feed chunk with
-  | .error _ => return 1
-  | .ok (decoder, payloads) =>
+  | .fault _ => return 1
+  | .frames decoder payloads =>
     for payload in payloads do
       Platform.write (Wire.frame (← perform (decide payload)))
     serve decoder
 
-def main : IO UInt32 := serve {}
+def main : IO UInt32 := serve (Wire.Decoder.fresh 4096)

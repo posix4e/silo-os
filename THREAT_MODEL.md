@@ -167,6 +167,35 @@ The attacker shares the host, requests work at will and times it.
   `Std`, are not masked; building with the compiler's speculative-load hardening is the next step (TODO.md).
 - **Not addressed:** power and frequency channels. For those the enclave relies on what AWS does.
 
+### A value that exists twice
+
+Lean updates a byte array in place when the code holds the only reference to it, and copies it without a
+word when it does not. A copy nobody asked for is a second place a secret lives, and on the request path it
+is work an attacker can make the enclave do: a frame sent in sixteen pieces used to be copied sixteen times.
+
+- **Built:** `@* T` in a signature says the value has exactly one reference, and a checker
+  ([lean-unique](https://github.com/posix4e/lean-unique)) proves it when the file is compiled, against the
+  code the compiler is about to emit. So far it covers the demo service's frames (`Demo/Wire.lean`): the
+  bytes waiting in a decoder are added to in place, from the simulator's loop and from the machine's.
+- **What the checker is:** a compiler pass in a separate package, about 1,700 lines, not proved, built on
+  compiler internals, and found wrong three times so far by tests written against it. It runs when the code
+  is compiled and none of it is in an image: the files an image is built from are modules, which initialise
+  only what they need at run time, and the image's list of runtime functions (`rt/live-symbols/`) gained
+  one. A wrong checker cannot put code in the enclave. It can call a value unique that is not.
+- **So the contract is also tested when it runs.** Every `@*` parameter and result passes through the
+  runtime with its name (`lean_dbg_trace_if_shared`, in `Mini/Free.lean`), and a value held twice there
+  stops the machine. The check reads a reference count, never the value. It sees the outermost object only.
+- **Where the proof stops, the code says so.** The machine hands a connection's state to its service through
+  a function kept in a structure, which the checker does not follow. The service claims by name that the
+  state is its alone (`claim%` in `OsMain.lean`), the machine takes the state out of its table to make that
+  true (`Kernel.settle`), and the claim is tested on every call; `serve-test` runs it on both runtimes.
+- **Stopping is the cost.** A contract or claim that is ever false in the field stops the enclave. That is
+  the trade made everywhere else here (a panic, a linear value about to be copied), and availability
+  against the parent is not a goal. Nothing a peer sends is known to make one fire.
+- **Not yet:** no secret is under `@*`, because the OS holds none; the run-time linear mark is still what a
+  service uses for a key, and stays whatever the checker covers. The vsock packets and the driver's queues
+  are not annotated.
+
 ### A device that lies
 
 The hypervisor is trusted, so this is defence in depth, not a boundary.

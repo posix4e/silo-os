@@ -11,14 +11,14 @@ def bytes (xs : List UInt8) : ByteArray := ⟨xs.toArray⟩
 def filled (n : Nat) (b : UInt8) : ByteArray := ⟨Array.replicate n b⟩
 
 /-- Every payload `chunks` complete when fed in order, or the fault that stopped them. -/
-def feedAll (chunks : List ByteArray) : Except Fault (Array ByteArray) := do
-  let mut decoder : Decoder := {}
-  let mut out := #[]
-  for chunk in chunks do
-    let (next, payloads) ← decoder.feed chunk
-    decoder := next
-    out := out ++ payloads
-  return out
+def feedAll (chunks : List ByteArray) : Except Fault (Array ByteArray) :=
+  let rec go (decoder : @* Decoder) (out : Array ByteArray) : List ByteArray → Except Fault (Array ByteArray)
+    | [] => .ok out
+    | chunk :: rest =>
+      match decoder.feed chunk with
+      | .fault why => .error why
+      | .frames next payloads => go next (out ++ payloads) rest
+  go Decoder.fresh #[] chunks
 
 instance : BEq (Except Fault (Array ByteArray)) where
   beq

@@ -26,6 +26,7 @@ lean_byte_array_push
 lean_copy_expand_array_nonlinear
 lean_copy_sarray_nonlinear
 lean_cstr_to_nat
+lean_dbg_trace_if_shared
 lean_dec_ref_cold
 lean_finalize_task_manager
 lean_float32_of_bits

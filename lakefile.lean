@@ -127,6 +127,13 @@ lean_exe «driver-test» where
   root := `DriverTest
   moreLinkObjs := #[machineHosted]
 
+/-- The machine's handling of connections, as a process: that a connection's state reaches its service held
+by nobody else. Linked against each runtime; the minimal one stops the machine if it is not so. -/
+@[default_target]
+lean_exe «serve-test» where
+  root := `ServeTest
+  moreLinkObjs := #[platformHosted]
+
 /-- Scenario tests and a fuzzer for the vsock protocol. Pure: no device. -/
 @[default_target]
 lean_exe «vsock-test» where

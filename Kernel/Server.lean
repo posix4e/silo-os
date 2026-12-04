@@ -35,37 +35,51 @@ structure Machine (σ κ : Type) where
   state : σ
   clients : Array (Vsock.Key × κ) := #[]
 
-/-- Deals with everything in `pending`, including whatever dealing with it stirs up. -/
+/-- The machine without a connection in its table. -/
+def Machine.forget {σ κ : Type} (machine : Machine σ κ) (key : Vsock.Key) : Machine σ κ :=
+  { machine with clients := machine.clients.filter (·.1 != key) }
+
+/-- Tells the peer we are done with a connection and forgets it. -/
+def Machine.hangUp {σ κ : Type} (machine : Machine σ κ) (key : Vsock.Key) :
+    IO (Machine σ κ × List Vsock.Event) := do
+  let { socket, state, clients } := machine
+  let (more, socket) ← socket.apply (·.close key)
+  return (Machine.forget { socket, state, clients } key, more.toList)
+
+/-- Deals with everything in `pending`, including whatever dealing with it stirs up.
+
+A connection's state is taken out of the table before the service is given it, and put back afterwards, so
+while the service runs it holds the only reference: what it keeps there, such as the bytes of a frame that
+has not all arrived, it can add to in place. Left in the table, every piece that arrived would copy the
+pieces before it. A service may rely on that and say so (`claim%` in `OsMain.lean`); `serve-test` runs it. -/
 partial def settle {σ κ : Type} (service : Service σ κ) (machine : Machine σ κ) (pending : List Vsock.Event) :
     IO (Machine σ κ) := do
   match pending with
   | [] => return machine
   | event :: pending =>
-    let without (key : Vsock.Key) := machine.clients.filter (·.1 != key)
-    let hangUp (machine : Machine σ κ) (key : Vsock.Key) : IO (Machine σ κ × List Vsock.Event) := do
-      let (more, socket) ← machine.socket.apply (·.close key)
-      return ({ machine with socket, clients := without key }, more.toList)
     match event with
     | .send _ => settle service machine pending
     | .opened key => settle service { machine with clients := machine.clients.push (key, service.fresh) } pending
-    | .closed key => settle service { machine with clients := without key } pending
+    | .closed key => settle service (machine.forget key) pending
     | .finished key =>
       -- The parent has said all it will; so have we, since every request is answered as it arrives.
-      let (machine, more) ← hangUp machine key
+      let (machine, more) ← machine.hangUp key
       settle service machine (pending ++ more)
     | .data key bytes =>
-      let some (_, connection) := machine.clients.find? (·.1 == key) | settle service machine pending
-      let (state, connection, reply) ← service.receive machine.state connection bytes
-      let (socket, stirred) ← if reply.isEmpty then pure (machine.socket, []) else do
-        let (_, more, socket) ← machine.socket.send key reply
+      let { socket, state, clients } := machine
+      let some index := clients.findIdx? (·.1 == key) | settle service { socket, state, clients } pending
+      let some (_, connection) := clients[index]? | settle service { socket, state, clients } pending
+      let clients := clients.setIfInBounds index (key, service.fresh)
+      let (state, connection, reply) ← service.receive state connection bytes
+      let (socket, stirred) ← if reply.isEmpty then pure (socket, []) else do
+        let (_, more, socket) ← socket.send key reply
         pure (socket, more.toList)
       match connection with
       | some connection =>
-        let clients := machine.clients.map fun c => if c.1 == key then (key, connection) else c
-        settle service { socket, state, clients } (pending ++ stirred)
+        settle service { socket, state, clients := clients.setIfInBounds index (key, connection) } (pending ++ stirred)
       | none =>
         -- The service wants no more of this connection; the others carry on.
-        let (machine, more) ← hangUp { machine with socket, state } key
+        let (machine, more) ← Machine.hangUp { socket, state, clients } key
         settle service machine (pending ++ stirred ++ more)
 
 /-- Serves for as long as the machine runs. -/
