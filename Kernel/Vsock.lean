@@ -1,5 +1,7 @@
 module
 
+public import Bytes
+
 /-! # The vsock stream protocol
 
 The only wire between an enclave and the instance it runs on is a virtio socket device. This is the protocol
@@ -18,10 +20,14 @@ little-endian header, then the payload. Only stream sockets are spoken. -/
 
 namespace Kernel.Vsock
 
-/-! ## Bytes -/
+/-! ## Bytes
+
+`@* ByteArray` is a byte array nobody else holds (`Bytes.lean`). A packet is written into one buffer made the
+right size for it: a header used to be built from the shared empty byte array a byte at a time, which copied
+it five times as it grew, and then once more to add the payload. -/
 
 /-- `value` appended as `width` little-endian bytes. -/
-def putLE (out : ByteArray) (value width : Nat) : ByteArray :=
+def putLE (out : @* ByteArray) (value width : Nat) : @* ByteArray :=
   (List.range width).foldl (fun out i => out.push (value >>> (8 * i)).toUInt8) out
 
 /-- The `width` little-endian bytes at `offset`. Only called with `offset + width ≤ b.size`. -/
@@ -62,12 +68,15 @@ structure Header where
   fwdCnt : UInt32
   deriving BEq, Repr, Inhabited
 
-def Header.encode (h : Header) : ByteArray :=
-  ByteArray.empty
+/-- The header's 44 bytes, added to `out`. -/
+def Header.put (out : @* ByteArray) (h : Header) : @* ByteArray :=
+  out
     |> (putLE · h.srcCid.toNat 8) |> (putLE · h.dstCid.toNat 8)
     |> (putLE · h.srcPort.toNat 4) |> (putLE · h.dstPort.toNat 4)
     |> (putLE · h.len.toNat 4) |> (putLE · h.type.toNat 2) |> (putLE · h.op.toNat 2)
     |> (putLE · h.flags.toNat 4) |> (putLE · h.bufAlloc.toNat 4) |> (putLE · h.fwdCnt.toNat 4)
+
+def Header.encode (h : Header) : @* ByteArray := h.put (Bytes.fresh headerSize)
 
 /-- The header at the start of `b`. Only called with `headerSize ≤ b.size`. -/
 def Header.decode (b : ByteArray) : Header where
@@ -87,7 +96,9 @@ structure Packet where
   payload : ByteArray
   deriving Inhabited
 
-def Packet.encode (p : Packet) : ByteArray := p.header.encode ++ p.payload
+/-- A packet's bytes, written once into a buffer made the right size for them. -/
+def Packet.encode (p : Packet) : @* ByteArray :=
+  p.header.put (Bytes.fresh (headerSize + p.payload.size)) ++ p.payload
 
 /-- What the device handed over, as a packet: a whole header, followed by exactly the payload it announces.
 Anything else is not a packet. -/
