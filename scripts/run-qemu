@@ -42,6 +42,21 @@ seconds="${2:-120}"
 shift
 [ $# -gt 0 ] && shift
 
+# A machine with a vhost-vsock device needs the host's /dev/vhost-vsock, which only root and the kvm group
+# can open until something widens it, and which goes back to that whenever udev looks at it again (a
+# package being installed is enough). Say so here, where the cause is known, rather than let QEMU fail with
+# a bare "Permission denied" that reads like a failure of the image.
+case " $* " in
+  *vhost-vsock-device*)
+    device=/dev/vhost-vsock
+    if [ ! -r "$device" ] || [ ! -w "$device" ]; then
+      echo "run-qemu: this machine has a vhost-vsock device, and $device cannot be opened for reading and writing:" >&2
+      ls -l "$device" >&2 || true
+      echo "run-qemu: load the module and widen it: sudo modprobe vhost_vsock && sudo chmod 666 $device" >&2
+      exit 100
+    fi ;;
+esac
+
 timeout "$seconds" "$qemu" \
   "${machine[@]}" -accel tcg -cpu max -m 1G \
   -display none -monitor none -serial stdio -no-reboot \
