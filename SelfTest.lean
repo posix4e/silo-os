@@ -49,6 +49,8 @@ def strings (log : Log) : Log := Id.run do
   log := note log "from chars" (String.ofList [Char.ofNat 0x7a, Char.ofNat 0xe9, Char.ofNat 0x1d11e])
   log := note log "equal" (toString (ascii == "hello, world") ++ " " ++ toString (ascii == mixed))
   log := note log "less" (toString (decide (ascii < mixed)) ++ " " ++ toString (decide (mixed < ascii)))
+  log := note log "compare" (toString (["", "a", "ab", "b", ascii, mixed].map fun s =>
+    ["", "a", "ab", "b", ascii, mixed].map fun t => match compare s t with | .lt => 0 | .eq => 1 | .gt => 2))
   log := note log "hash ascii" (hex (hash ascii).toNat)
   log := note log "hash mixed" (hex (hash mixed).toNat)
   log := note log "hash empty" (hex (hash "").toNat)
@@ -124,6 +126,11 @@ def byteArrays (log : Log) : Log := Id.run do
   log := note log "data" (toString a.data)
   log := note log "hash" (hex (hash a).toNat ++ " " ++ hex (hash ByteArray.empty).toNat)
   log := note log "equal" (toString (a == bytes [1, 2, 3, 4, 5]) ++ " " ++ toString (a == b))
+  -- Dictionary order: every pair, as `<` and as `compare`.
+  let ordered := [bytes [], bytes [1], bytes [1, 2], bytes [2], bytes [0xFF], bytes [1, 0xFF, 0], a, b]
+  log := note log "less" (toString (ordered.map fun x => ordered.map fun y => decide (x < y)))
+  log := note log "compare" (toString (ordered.map fun x =>
+    ordered.map fun y => match compare x y with | .lt => 0 | .eq => 1 | .gt => 2))
   let mut big := ByteArray.empty
   for i in [0:70000] do
     big := big.push (UInt8.ofNat (i * 7))

@@ -195,6 +195,26 @@ def replicate : Function where
       [.branch (Expr.lt 1 "size") [.callOther none "lean_inc_n" ["v", "size" - 1]] []],
     .give "r"]
 
+def compareBytes : Function where
+  name := "bytes_compare"
+  about := "Two byte arrays in dictionary order, a prefix sorting before anything it is a prefix of: 0 if `a1` sorts\nfirst, 1 if they are equal, 2 if `a2` does."
+  parameters := ["a1", "a2"]
+  body := [
+    .set "size1" (sizeOf "a1"),
+    .set "size2" (sizeOf "a2"),
+    .set "shorter" "size1",
+    .branch (Expr.lt "size2" "size1") [.set "shorter" "size2"] [],
+    .set "i" 0,
+    .loop (Expr.lt "i" "shorter") [
+      .set "x" (.part 1 ("a1" + 24 + "i")),
+      .set "y" (.part 1 ("a2" + 24 + "i")),
+      .branch (Expr.lt "x" "y") [.give 0] [],
+      .branch (Expr.lt "y" "x") [.give 2] [],
+      .set "i" ("i" + 1)],
+    .branch (Expr.lt "size1" "size2") [.give 0] [],
+    .branch (Expr.lt "size2" "size1") [.give 2] [],
+    .give 1]
+
 def outOfBounds : String := "lean_mk_string(\"Error: index out of bounds\")"
 
 def exported : List Function := [
@@ -236,6 +256,14 @@ def exported : List Function := [
       .give "r"] },
   { name := "lean_byte_array_hash", seen := some { result := "uint64_t", parameters := [object] }, parameters := ["a"],
     body := [.callOther (some "r") "rt_hash_bytes" ["a" + 24, sizeOf "a", 11], .give "r"] },
+  { name := "lean_byte_array_compare"
+    about := "`compare a1 a2` on byte arrays, as an `Ordering`."
+    seen := some { result := "uint8_t", parameters := [object, object] }, parameters := ["a1", "a2"],
+    body := [.call (some "r") "bytes_compare" ["a1", "a2"], .give "r"] },
+  { name := "lean_byte_array_lt"
+    about := "`a1 < a2` on byte arrays."
+    seen := some { result := "bool", parameters := [object, object] }, parameters := ["a1", "a2"],
+    body := [.call (some "r") "bytes_compare" ["a1", "a2"], .give (Expr.eq "r" 0)] },
   { name := "lean_sarray_eq_cold"
     about := "Equality of two scalar arrays already known to have the same number of elements."
     seen := some { result := "bool", parameters := [object, object] }, parameters := ["a1", "a2"],
@@ -267,6 +295,6 @@ def program : Program where
     ("rt_hash_bytes", { result := "uint64_t", parameters := ["uint8_t const *", "size_t", "uint64_t"] }),
     ("lean_list_to_array", { result := object, parameters := [object, object] }),
     ("lean_array_to_list_impl", { result := object, parameters := [object, object] })]
-  functions := Checked.functions ++ [refuse, arrayNew, bytesNew, copyBytesArray, withCapacity, madeExclusive] ++ exported
+  functions := Checked.functions ++ [refuse, arrayNew, bytesNew, copyBytesArray, withCapacity, madeExclusive, compareBytes] ++ exported
 
 end Mini.Array

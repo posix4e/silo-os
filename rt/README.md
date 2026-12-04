@@ -14,7 +14,7 @@ It is in three parts, and this directory is the smallest:
 - **C written by hand** (here): about 520 lines that end up in an image, for closures, making
   constants permanent, start-up, stopping, and the machine itself.
 
-It matches `<lean/lean.h>` of Lean 4.35.0 exactly. A Lean upgrade means re-running everything below.
+It matches `<lean/lean.h>` of Lean 4.36.0 exactly. A Lean upgrade means re-running everything below.
 
 ## What it has to provide
 
@@ -24,10 +24,10 @@ the link line and lists the outside symbols that survive dead-code removal:
 
 | Program | Live runtime functions |
 |---|---|
-| The demo service, self-test included (`demo-sim`) | 106 |
-| The self-test alone (`rt-test`) | 106 |
-| The big-number test (`big-test`) | 81 |
-| All of them together | 108 |
+| The demo service, self-test included (`demo-sim`) | 108 |
+| The self-test alone (`rt-test`) | 108 |
+| The big-number test (`big-test`) | 86 |
+| All of them together | 109 |
 
 Every one is defined here. The lists are in `live-symbols/` (taken on macOS arm64; Linux x86-64 gives the
 same `lean_` functions). The demo's list also names the three `silo_plat_` functions it asks of its platform.

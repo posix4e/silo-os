@@ -10,7 +10,9 @@ lean_big_int_to_nat
 lean_big_size_t_to_int
 lean_big_uint64_to_nat
 lean_big_usize_to_nat
+lean_byte_array_compare
 lean_byte_array_copy_slice
+lean_byte_array_lt
 lean_byte_array_push
 lean_cstr_to_nat
 lean_dec_ref_cold
@@ -57,10 +59,13 @@ lean_nat_shiftl
 lean_obj_once_cold
 lean_panic_fn_borrowed
 lean_run_main
+lean_sarray_eq_cold
 lean_setup_args
 lean_st_mk_ref
 lean_string_append
+lean_string_compare
 lean_string_eq_cold
+lean_string_lt
 lean_string_mk
 lean_string_of_usize
 lean_string_to_utf8

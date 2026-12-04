@@ -3,7 +3,7 @@ The minimal runtime: what compiled Lean stands on when Lean's own runtime is not
 
 Single-threaded. No event loop, no threads, no C++ library, no C library beyond the four memory functions
 declared below. It provides exactly the functions listed in rt/live-symbols/, with the object layout that
-<lean/lean.h> of Lean 4.35.0 fixes, and nothing else. The platform underneath supplies three things.
+<lean/lean.h> of Lean 4.36.0 fixes, and nothing else. The platform underneath supplies three things.
 */
 #pragma once
 

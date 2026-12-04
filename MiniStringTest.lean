@@ -174,7 +174,7 @@ def appends : Check := do
 def pushes : Check := do
   for a in samples do for c in chars do for count in [1, 2] do for extra in [0, 8] do
     let (x, s) := place a count extra {}
-    let (r, s) ← call "lean_string_push" [x, c.toNat.toUInt64] s
+    let (r, s) ← call "lean_string_push_cold" [x, c.toNat.toUInt64] s
     expect s!"{repr a}.push {repr c} (held {count}, room {extra})" (← take r s) (a.push c)
     if count == 2 then expect "a string held twice, afterwards" (← take x s) a
 
@@ -249,6 +249,9 @@ def comparisons : Check := do
     let (y, s) := place b 1 0 s
     let (lt, _) ← call "lean_string_lt" [x, y] s
     if (lt == 1) != decide (a < b) then throw s!"{repr a} < {repr b}: {lt}"
+    let (order, _) ← call "lean_string_compare" [x, y] s
+    let wanted : UInt64 := match compare a b with | .lt => 0 | .eq => 1 | .gt => 2
+    if order != wanted then throw s!"compare {repr a} {repr b}: {order}"
     if a.utf8ByteSize == b.utf8ByteSize then
       let (eq, _) ← call "lean_string_eq_cold" [x, y] s
       if (eq == 1) != (a == b) then throw s!"{repr a} == {repr b}: {eq}"
