@@ -5,6 +5,10 @@ open Lake DSL
 
 package «silo-os»
 
+/-- The uniqueness checker: `@* T` in a signature is a value nobody else holds, proved when the code is
+compiled. Compile time only: nothing of it is in a program that uses it (THREAT_MODEL.md, "The checker"). -/
+require unique from git "https://github.com/posix4e/lean-unique" @ "68a8db8e30046fd2e91a8c3184b1a2c5782ccf40"
+
 /-- The demo service: pure framing and commands, no I/O. -/
 @[default_target]
 lean_lib Demo

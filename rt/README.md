@@ -24,10 +24,10 @@ the link line and lists the outside symbols that survive dead-code removal:
 
 | Program | Live runtime functions |
 |---|---|
-| The demo service, self-test included (`demo-sim`) | 108 |
+| The demo service, self-test included (`demo-sim`) | 109 |
 | The self-test alone (`rt-test`) | 108 |
 | The big-number test (`big-test`) | 86 |
-| All of them together | 109 |
+| All of them together | 110 |
 
 Every one is defined here. The lists are in `live-symbols/` (taken on macOS arm64; Linux x86-64 gives the
 same `lean_` functions). The demo's list also names the three `silo_plat_` functions it asks of its platform.
@@ -53,6 +53,11 @@ same `lean_` functions). The demo's list also names the three `silo_plat_` funct
 - **A Lean `panic!` stops the machine.** Lean's runtime prints and carries on with a default value.
 - **A value marked linear that would have to be copied stops the machine.** Lean's runtime only does that
   when asked through an environment variable. This is what keeps a secret from being duplicated.
+- **A value that reaches a uniqueness contract held twice stops the machine.** `@* T` in a signature is a
+  value nobody else holds; the `lean-unique` checker proves that when the code is compiled and leaves a call
+  of `lean_dbg_trace_if_shared` at each such parameter and result, and at each `claim%`. Lean's runtime
+  prints a line and carries on, and only for a count above one. Here a count that is not exactly one stops
+  the machine, naming the contract (`Mini/Free.lean`).
 - **Malformed number objects, non-digit numerals and non-UTF-8 literals stop the machine** instead of being
   repaired or trusted. Compiled Lean never produces them.
 - **An uncaught error from `main`** is printed in full only if it is an `IO.userError`; other kinds are named

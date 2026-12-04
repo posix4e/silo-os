@@ -7,7 +7,14 @@ not an object but a small value, and is never looked into.
 
 An object's first word, as Lean lays it out (`lean_object` in `<lean/lean.h>`, on a little-endian machine):
 the reference count in the low 32 bits, a size field in the next 16, a count of fields or other small number
-in the next 8, and the kind of object in the top 8. -/
+in the next 8, and the kind of object in the top 8.
+
+The last function here does not give anything up: it is the run-time reading of a uniqueness contract. A
+signature that says `@* T` promises a value with exactly one reference, which is what lets an update happen
+in place and what keeps a secret from existing twice. The checker (`lean-unique`) proves that promise when
+the code is compiled, and leaves a call at every such parameter and result; this is what the call does. The
+checker is not proved, so the call stays: if it is ever wrong, the machine stops here, by name, before
+anything is copied. -/
 
 namespace Mini.Free
 
@@ -104,11 +111,25 @@ def decRefCold : Function where
       .set "waiting" (Expr.and (.load "o") linkBits)],
     .give 0]
 
+def onlyReference : Function where
+  name := "lean_dbg_trace_if_shared"
+  about := "`dbgTraceIfShared`: gives `o` back if the caller holds the only reference to it, and stops the machine,\nnaming `contract`, if not. Compiled Lean reaches this where a signature says `@* T`, a value nobody else\nholds: each such parameter and result passes through here with the contract's name (`Mini/Free.lean` has the\nreasons). A small value is not an object and has no references to count. A permanent object is everybody's.\nLean's own runtime prints a line and carries on, and only for a count above one."
+  seen := some { result := "lean_object *", parameters := ["lean_object *", "lean_object *"] }
+  parameters := ["contract", "o"]
+  body := [
+    .branch (Expr.ne (Expr.and "o" 1) 0) [.give "o"] [],
+    .branch (Expr.eq (Expr.and (.load "o") countBits) 1) [.give "o"] [],
+    .outside none "rt_print(\"silo runtime: not the only reference: \")",
+    .callOther none "rt_print" ["contract" + 32],
+    .outside none "rt_print(\"\\n\")",
+    .stop "a value its signature says nobody else holds was held by someone else"]
+
 def program : Program where
   about := "Giving up references, and freeing what the last one was keeping alive."
   preamble := "#include \"rt.h\"\n"
   globals := []
   arrays := []
-  functions := [release, releaseAll, freeOne, decRefCold]
+  others := [("rt_print", { result := "void", parameters := ["char const *"] })]
+  functions := [release, releaseAll, freeOne, decRefCold, onlyReference]
 
 end Mini.Free
