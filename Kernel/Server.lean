@@ -84,12 +84,9 @@ partial def settle {σ κ : Type} (service : Service σ κ) (machine : Machine �
 
 /-- Serves for as long as the machine runs. -/
 partial def serve {σ κ : Type} (service : Service σ κ) (machine : Machine σ κ) : IO UInt32 := do
-  -- The socket is taken out of the machine before it is used, so that it is not held twice while it works
-  -- and what it changes (its queues, its table of connections) is changed in place.
-  let { socket, state, clients } := machine
-  let (events, socket) ← socket.poll
+  let (events, socket) ← machine.socket.poll
   if events.isEmpty then Hw.pause
-  let machine ← settle service { socket, state, clients } events.toList
+  let machine ← settle service { machine with socket } events.toList
   if machine.socket.stuck then
     -- A packet the device never took. The parent has stopped listening or the device has failed; either
     -- way there is nobody to serve, and carrying on would mean writing over a buffer the device may read.
