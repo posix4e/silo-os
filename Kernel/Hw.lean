@@ -57,4 +57,12 @@ opaque commandLine : BaseIO ByteArray
 @[extern "silo_hw_pause"]
 opaque pause : BaseIO Unit
 
+/-- Monotonic hardware timestamp counter (`lfence; rdtsc` on x86-64). -/
+@[extern "silo_hw_rdtsc"]
+opaque rdtsc : BaseIO UInt64
+
+/-- Timestamp counter frequency in kHz (via KVM/Intel CPUID leaves, or 0 if unknown). -/
+@[extern "silo_hw_tsc_khz"]
+opaque tscKhz : BaseIO UInt64
+
 end Kernel.Hw
