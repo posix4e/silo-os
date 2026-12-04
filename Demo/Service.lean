@@ -1,4 +1,6 @@
-import Demo.Wire
+module
+
+public import Demo.Wire
 
 /-! # The demo service
 
@@ -9,6 +11,8 @@ a refusal code.
 `decide` is pure. Commands that need the machine (an attestation document, random bytes, the self-test)
 come back as an `Action` for the platform underneath to carry out, so the same decision runs in the
 simulator and on bare metal. -/
+
+@[expose] public section
 
 namespace Demo
 

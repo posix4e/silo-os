@@ -1,5 +1,7 @@
-import Kernel.Virtio
-import Kernel.Nsm
+module
+
+public import Kernel.Virtio
+public import Kernel.Nsm
 
 /-! # The Nitro Secure Module's driver
 
@@ -13,6 +15,8 @@ leaves the queue in a state this code cannot vouch for, so after that the module
 later request fails without touching it.
 
 This has run in a real enclave, and runs in CI against the Secure Module QEMU emulates. -/
+
+@[expose] public section
 
 namespace Kernel
 

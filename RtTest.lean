@@ -1,11 +1,15 @@
-import SelfTest
-import Platform
-import Secret
+module
+
+public import SelfTest
+public import Platform
+public import Secret
 
 /-! # The self-test's transcript, printed
 
 Linked once against Lean's own runtime (`rt-test`) and once against the minimal runtime (`rt-test-min`); the
 two outputs must be byte for byte the same. -/
+
+@[expose] public section
 
 /-- Comparing and choosing without secrets deciding the time (`Secret.lean`). -/
 def secrets : String := Id.run do

@@ -1,4 +1,6 @@
-import Platform
+module
+
+public import Platform
 
 /-! # The big-number test
 
@@ -15,6 +17,8 @@ Nothing here uses a string function beyond turning a literal into bytes, or prin
 `Platform.write`: the minimal runtime has no output streams. It also stays away from the operations whose
 runtime functions the minimal runtime does not have because nothing else uses them: `Nat.xor`, `Nat.gcd`,
 `Int.tdiv`, `Int.tmod`, and the conversions from `Int` to 8, 16 and 32 bits. -/
+
+@[expose] public section
 
 namespace BigTest
 

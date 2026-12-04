@@ -1,8 +1,12 @@
+module
+
 /-! # The boot loader's command line
 
 A line of words separated by spaces, some of them `key=value`. It comes from whoever built the image (in an
 enclave it is part of what is measured), not from the parent instance, but it is still read as bytes and
 nothing in it is trusted to be well-formed. Pure. -/
+
+@[expose] public section
 
 namespace Kernel.CommandLine
 

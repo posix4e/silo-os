@@ -1,6 +1,8 @@
-import Demo
-import Platform
-import SelfTest
+module
+
+public import Demo
+public import Platform
+public import SelfTest
 
 /-! # The demo service as an ordinary process
 
@@ -10,6 +12,8 @@ twice, once with Lean's own runtime (`demo-sim`, the reference) and once with th
 refused as unavailable.
 
 Bytes are read in whatever pieces they arrive and go through `Wire.Decoder`, as they will on bare metal. -/
+
+@[expose] public section
 
 open Demo
 

@@ -1,3 +1,5 @@
+module
+
 /-! # A virtqueue's memory, as bytes
 
 A virtio device and its driver pass buffers through a queue made of three tables in shared memory: the
@@ -7,6 +9,8 @@ of those tables lives and how it is spelt, as pure functions. `Kernel/Virtio.lea
 writing.
 
 The layout is virtio's split virtqueue, little-endian throughout. -/
+
+@[expose] public section
 
 namespace Kernel.Virtq
 

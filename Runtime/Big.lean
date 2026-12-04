@@ -1,3 +1,5 @@
+module
+
 /-! # Arithmetic on numbers too large for a machine word
 
 Compiled Lean keeps a natural number below 2^63 in a tagged word and does the arithmetic inline. For
@@ -16,6 +18,8 @@ How long an operation takes depends on the numbers. Arithmetic on a secret done 
 not hidden from someone who can time it.
 
 Every index is checked: reading past the end of a number gives zero, and writing past it does nothing. -/
+
+@[expose] public section
 
 set_option compiler.extract_closed false
 

@@ -1,7 +1,9 @@
-import Kernel.Socket
-import Kernel.SecureModule
-import Kernel.CommandLine
-import Platform
+module
+
+public import Kernel.Socket
+public import Kernel.SecureModule
+public import Kernel.CommandLine
+public import Platform
 
 /-! # A machine that serves
 
@@ -11,6 +13,8 @@ service as they arrive. A service is a function from bytes to bytes with some st
 connection; it never sees the socket.
 
 Progress is printed on the serial port. Nothing the parent sends is ever printed. -/
+
+@[expose] public section
 
 namespace Kernel
 

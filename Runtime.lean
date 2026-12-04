@@ -1,2 +1,4 @@
-import Runtime.Big
-import Runtime.Utf8
+module
+
+public import Runtime.Big
+public import Runtime.Utf8

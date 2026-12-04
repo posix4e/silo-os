@@ -1,5 +1,7 @@
-import Kernel.Virtio
-import Kernel.Vsock
+module
+
+public import Kernel.Virtio
+public import Kernel.Vsock
 
 /-! # The socket device
 
@@ -9,6 +11,8 @@ over are the events the service cares about.
 
 Everything is polled and nothing waits forever: each wait has a bound, and running out of patience is
 reported, not hidden. -/
+
+@[expose] public section
 
 namespace Kernel
 

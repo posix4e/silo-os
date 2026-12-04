@@ -1,9 +1,11 @@
-import BigTest
-import Kernel.Virtio
-import Kernel.Socket
-import Kernel.SecureModule
-import Kernel.CommandLine
-import Platform
+module
+
+public import BigTest
+public import Kernel.Virtio
+public import Kernel.Socket
+public import Kernel.SecureModule
+public import Kernel.CommandLine
+public import Platform
 
 /-! # Looking at the machine
 
@@ -20,6 +22,8 @@ polling work against a real device model, on the simplest device there is. In a 
 mode, it is how to find out what the machine looks like before anything depends on it.
 
 Everything printed comes from the boot loader or a device, never from the parent. -/
+
+@[expose] public section
 
 open Kernel Kernel.Virtio
 

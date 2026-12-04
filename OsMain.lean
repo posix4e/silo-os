@@ -1,7 +1,9 @@
-import Demo
-import Platform
-import SelfTest
-import Kernel.Server
+module
+
+public import Demo
+public import Platform
+public import SelfTest
+public import Kernel.Server
 
 /-! # The demo service on bare metal
 
@@ -10,6 +12,8 @@ connection the parent opens. The same `Demo.decide` and the same framing as the 
 come through the vsock driver in this repository and not through an operating system.
 
 Progress is printed on the serial port. Nothing the parent sends is ever printed. -/
+
+@[expose] public section
 
 open Kernel Demo
 
