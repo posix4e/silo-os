@@ -390,6 +390,9 @@ jobs:
       # module QEMU emulates signs nothing, so the document it returns has to be refused by the verifier.
       - name: The Secure Module, as QEMU emulates it
         run: |
+          # Installing packages since "The host's side of vsock" can put the device's permissions back.
+          sudo chmod 666 /dev/vhost-vsock
+          ls -l /dev/vhost-vsock
           export SILO_QEMU="$HOME/qemu-nitro/bin/qemu-system-x86_64"
           scripts/run-qemu --microvm .lake/build/bare/virtio-probe.bzImage 120 -device virtio-nsm-device | tee probe-nsm.txt
           grep -q "probe: the secure module works" probe-nsm.txt
