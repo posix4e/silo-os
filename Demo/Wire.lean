@@ -1,3 +1,5 @@
+module
+
 /-! # Frames between the parent instance and the enclave
 
 A frame is a 4-byte big-endian payload length followed by that many payload bytes. A payload is never empty
@@ -5,6 +7,8 @@ and never longer than `maxPayload`, so a reader knows from the header alone how 
 
 Everything here is pure: bytes in, payloads out. The same code reads frames from a pipe in the simulator and
 from the vsock driver on bare metal, where bytes arrive in whatever pieces the parent chooses to send. -/
+
+@[expose] public section
 
 namespace Demo.Wire
 

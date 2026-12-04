@@ -1,3 +1,5 @@
+module
+
 /-! # Talking to the Nitro Secure Module
 
 The enclave's second device, after the socket: it signs attestation documents and gives out random bytes.
@@ -20,6 +22,8 @@ Only the CBOR these need is here: text, byte strings, maps with a known number o
 lengths in the definite forms. A response is read strictly: exactly the shape above, nothing extra, nothing
 left over. The device is on the trusted side (it is the hypervisor), but its answers still arrive as bytes,
 and bytes are checked before they are believed. -/
+
+@[expose] public section
 
 namespace Kernel.Nsm
 

@@ -1,3 +1,5 @@
+module
+
 /-! # The runtime self-test
 
 One pure function that puts the runtime through its paces and returns what happened as text: strings and
@@ -8,6 +10,8 @@ Nothing here knows which runtime it is on. The transcript must come out byte for
 runtime, on the minimal runtime as an ordinary process, and inside the enclave, where the `selftest` command
 returns its digest. Numbers of 2^63 and above have their own, larger test (`BigTest.lean`); here they only
 appear where a small computation happens to cross that line. -/
+
+@[expose] public section
 
 namespace SelfTest
 

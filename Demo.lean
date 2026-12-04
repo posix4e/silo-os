@@ -1,2 +1,4 @@
-import Demo.Wire
-import Demo.Service
+module
+
+public import Demo.Wire
+public import Demo.Service

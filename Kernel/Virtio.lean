@@ -1,5 +1,7 @@
-import Kernel.Hw
-import Kernel.Virtq
+module
+
+public import Kernel.Hw
+public import Kernel.Virtq
 
 /-! # virtio devices behind memory-mapped registers
 
@@ -10,6 +12,8 @@ for an interrupt, because none is enabled.
 The device is the hypervisor's, which the enclave has to trust anyway. Even so, what it reports is treated
 as numbers to be checked: a queue size is clamped, a length the device says it wrote is cut to the buffer's
 size before anything is read, and an index is only ever used modulo the queue size. -/
+
+@[expose] public section
 
 namespace Kernel.Virtio
 

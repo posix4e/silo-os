@@ -1,3 +1,5 @@
+module
+
 /-! # The machine, as far as Lean may touch it
 
 Everything a driver does to hardware goes through the handful of functions here, implemented in C per
@@ -12,6 +14,8 @@ the code: the worst a bad address does is stop the machine. No function here han
 
 All logic about what the registers and the shared memory mean is in Lean (`Kernel/Virtq.lean`,
 `Kernel/Virtio.lean`). -/
+
+@[expose] public section
 
 namespace Kernel.Hw
 

@@ -1,9 +1,13 @@
+module
+
 /-! # Comparing and choosing in time that does not depend on secrets
 
 For code that holds a secret: `Secret.equal` compares byte arrays without stopping at the first difference,
 and `Secret.select` chooses between two words without a branch. Both are programs in the small language
 (`Mini/Secret.lean`), checked to let no secret decide a branch, an address or a division
 (`Mini/Constant.lean`), and printed as C. -/
+
+public section
 
 namespace Secret
 

@@ -1,3 +1,5 @@
+module
+
 /-! # The vsock stream protocol
 
 The only wire between an enclave and the instance it runs on is a virtio socket device. This is the protocol
@@ -11,6 +13,8 @@ input can make the tables grow past a fixed bound, and nothing is indexed withou
 
 The layout and the numbers are virtio's (the socket device, as in Linux's `virtio_vsock.h`): a 44-byte
 little-endian header, then the payload. Only stream sockets are spoken. -/
+
+@[expose] public section
 
 namespace Kernel.Vsock
 

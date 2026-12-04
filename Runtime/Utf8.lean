@@ -1,3 +1,5 @@
+module
+
 /-! # The rules of UTF-8
 
 What makes bytes a character and a character bytes. `Mini/String.lean` knows where a string's bytes are and how
@@ -5,6 +7,8 @@ many there are; it hands the bytes in question here, as numbers, and is told wha
 
 Like the rest of `Runtime`, this is called before any module has been initialised, so it has no constant that
 is built at start-up; it works on machine words alone and allocates nothing. -/
+
+@[expose] public section
 
 set_option compiler.extract_closed false
 
