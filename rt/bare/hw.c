@@ -104,3 +104,58 @@ lean_obj_res silo_hw_pause(void) {
 #endif
     return lean_box(0);
 }
+
+uint64_t silo_hw_rdtsc(void) {
+#if defined(__x86_64__)
+    uint32_t lo, hi;
+    __asm__ volatile("lfence; rdtsc" : "=a"(lo), "=d"(hi) : : "memory");
+    return ((uint64_t)hi << 32) | lo;
+#elif defined(__aarch64__)
+    uint64_t val;
+    __asm__ volatile("isb; mrs %0, cntvct_el0" : "=r"(val));
+    return val;
+#else
+    return 0;
+#endif
+}
+
+uint64_t silo_hw_tsc_khz(void) {
+#if defined(__x86_64__)
+    uint32_t eax, ebx, ecx, edx;
+    /* KVM / Nitro hypervisor CPUID leaf 0x40000000 -> 0x40000010 */
+    eax = 0x40000000u; ecx = 0;
+    __asm__ volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+    if (eax >= 0x40000010u && eax <= 0x4000ffffu
+        && ebx == 0x4b4d564bu && ecx == 0x564b4d56u && edx == 0x0000004du) {
+        eax = 0x40000010u; ecx = 0;
+        __asm__ volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+        if (eax != 0) return (uint64_t)eax;
+    }
+    eax = 0; ecx = 0;
+    __asm__ volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+    uint32_t max_leaf = eax;
+    /* Intel CPUID leaf 0x15: TSC/Core Crystal Clock ratio */
+    if (max_leaf >= 0x15u) {
+        eax = 0x15u; ecx = 0;
+        __asm__ volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+        if (eax != 0 && ebx != 0 && ecx != 0) {
+            uint64_t khz = ((uint64_t)ecx * (uint64_t)ebx) / ((uint64_t)eax * 1000ull);
+            if (khz != 0) return khz;
+        }
+    }
+    /* Intel CPUID leaf 0x16: Processor Base Frequency (MHz) */
+    if (max_leaf >= 0x16u) {
+        eax = 0x16u; ecx = 0;
+        __asm__ volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+        uint32_t mhz = eax & 0xffffu;
+        if (mhz != 0) return (uint64_t)mhz * 1000ull;
+    }
+    return 0;
+#elif defined(__aarch64__)
+    uint64_t freq;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    return freq / 1000ull;
+#else
+    return 0;
+#endif
+}
