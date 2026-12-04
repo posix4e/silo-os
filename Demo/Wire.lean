@@ -1,6 +1,6 @@
 module
 
-public import Unique
+public import Bytes
 
 /-! # Frames between the parent instance and the enclave
 
@@ -33,12 +33,6 @@ def readU32be (b : ByteArray) (i : Nat) : Nat :=
 /-- A payload as one frame. -/
 def frame (payload : ByteArray) : @* ByteArray := u32be payload.size ++ payload
 
-/-- The bytes of `b` from `start` to `stop`, in a buffer of their own. `ByteArray.extract` gives the same
-bytes but makes no such promise: asked for a piece that starts past the end, it hands back the one empty
-byte array every use of it shares. -/
-def slice (b : @& ByteArray) (start stop : Nat) : @* ByteArray :=
-  b.copySlice start (ByteArray.emptyWithCapacity (stop - start)) 0 (stop - start)
-
 /-- Why a byte stream stopped being frames. The connection is dropped; nothing is resynchronised. -/
 inductive Fault where
   /-- A header announced an empty payload. -/
@@ -67,7 +61,7 @@ def drain (buf : @& ByteArray) : (fuel : Nat) → (pos : Nat) → Array ByteArra
     if n == 0 then .error .empty
     else if n > maxPayload then .error (.tooLarge n)
     else if buf.size < pos + 4 + n then .ok (pos, out)
-    else drain buf fuel (pos + 4 + n) (out.push (slice buf (pos + 4) (pos + 4 + n)))
+    else drain buf fuel (pos + 4 + n) (out.push (Bytes.slice buf (pos + 4) (pos + 4 + n)))
 
 /-- What feeding a decoder gives: the fault that ended the stream, or the decoder to feed next and every
 payload the bytes completed, in order. A type of its own so that it can say the decoder that comes back is
@@ -87,6 +81,6 @@ def Decoder.feed (d : @* Decoder) (bytes : @& ByteArray) : Fed :=
   | .error why => .fault why
   | .ok (pos, payloads) =>
     if pos == 0 then .frames { pending := buf } payloads
-    else .frames { pending := slice buf pos buf.size } payloads
+    else .frames { pending := Bytes.slice buf pos buf.size } payloads
 
 end Demo.Wire

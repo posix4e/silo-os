@@ -176,7 +176,9 @@ is work an attacker can make the enclave do: a frame sent in sixteen pieces used
 - **Built:** `@* T` in a signature says the value has exactly one reference, and a checker
   ([lean-unique](https://github.com/posix4e/lean-unique)) proves it when the file is compiled, against the
   code the compiler is about to emit. So far it covers the demo service's frames (`Demo/Wire.lean`): the
-  bytes waiting in a decoder are added to in place, from the simulator's loop and from the machine's.
+  bytes waiting in a decoder are added to in place, from the simulator's loop and from the machine's. And
+  the bytes the kernel builds for the device: a vsock packet and a queue's descriptor are each written into
+  one buffer made for them (`Kernel/Vsock.lean`, `Kernel/Virtq.lean`, `Bytes.lean`).
 - **What the checker is:** a compiler pass in a separate package, about 1,700 lines, not proved, built on
   compiler internals, and found wrong three times so far by tests written against it. It runs when the code
   is compiled and none of it is in an image: the files an image is built from are modules, which initialise
@@ -193,8 +195,9 @@ is work an attacker can make the enclave do: a frame sent in sixteen pieces used
   the trade made everywhere else here (a panic, a linear value about to be copied), and availability
   against the parent is not a goal. Nothing a peer sends is known to make one fire.
 - **Not yet:** no secret is under `@*`, because the OS holds none; the run-time linear mark is still what a
-  service uses for a key, and stays whatever the checker covers. The vsock packets and the driver's queues
-  are not annotated.
+  service uses for a key, and stays whatever the checker covers. The endpoint's table of connections and
+  the socket and its queues are not under contract: their functions give back pairs, which the checker
+  cannot see a contract through.
 
 ### A device that lies
 

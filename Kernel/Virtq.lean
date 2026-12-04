@@ -1,5 +1,7 @@
 module
 
+public import Bytes
+
 /-! # A virtqueue's memory, as bytes
 
 A virtio device and its driver pass buffers through a queue made of three tables in shared memory: the
@@ -14,9 +16,13 @@ The layout is virtio's split virtqueue, little-endian throughout. -/
 
 namespace Kernel.Virtq
 
+/-- `value` added to `out` as `width` little-endian bytes. `out` is nobody else's (`Bytes.lean`), so they
+are added in place. -/
+def put (out : @* ByteArray) (value width : Nat) : @* ByteArray :=
+  (List.range width).foldl (fun out i => out.push (value >>> (8 * i)).toUInt8) out
+
 /-- `value` as `width` little-endian bytes. -/
-def le (value width : Nat) : ByteArray :=
-  (List.range width).foldl (fun out i => out.push (value >>> (8 * i)).toUInt8) ByteArray.empty
+def le (value width : Nat) : @* ByteArray := put (Bytes.fresh width) value width
 
 /-- The `width` little-endian bytes at `offset`, or 0 if `b` is too short to hold them. -/
 def readLE (b : ByteArray) (offset width : Nat) : Nat :=
@@ -28,10 +34,10 @@ def flagNext : Nat := 1
 def flagWrite : Nat := 2
 
 /-- One descriptor: a buffer's address and length, its flags, and the next descriptor in its chain. -/
-def descriptor (address : UInt64) (length : Nat) (flags next : Nat) : ByteArray :=
-  le address.toNat 8 ++ le length 4 ++ le flags 2 ++ le next 2
-
 def descriptorSize : Nat := 16
+
+def descriptor (address : UInt64) (length : Nat) (flags next : Nat) : @* ByteArray :=
+  Bytes.fresh descriptorSize |> (put · address.toNat 8) |> (put · length 4) |> (put · flags 2) |> (put · next 2)
 
 /-- Where the three tables of a queue of `size` entries go in one block of memory, and how large it is.
 The used ring starts on a 4-byte boundary. -/

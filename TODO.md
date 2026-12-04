@@ -82,8 +82,9 @@ the image.
       measurements that count are those of the image built on x86-64 Linux, as CI does.
 
 - [x] Uniqueness contracts, checked when the code is compiled (`@* T`, the `lean-unique` checker) and tested
-      when it runs. On the demo service's frames only: the bytes waiting in a decoder are added to in place,
-      and a connection's state is out of the machine's table while its service has it. As processes on both
+      when it runs. On the demo service's frames, where the bytes waiting in a decoder are added to in place
+      and a connection's state is out of the machine's table while its service has it; and on the bytes of a
+      vsock packet and of a queue's descriptor, each written into one buffer. As processes on both
       runtimes (`serve-test`); not yet run under QEMU or in an enclave. The checker is not proved.
 
 ### Proofs about the runtime's Lean
@@ -323,7 +324,9 @@ it does not remove these. Four things to do about them:
 
 ### Hardening the OS, before anything secret runs on it
 
-- [ ] Uniqueness contracts on the rest of the request path: the vsock packets (`Kernel/Vsock.lean`), the
-      endpoint's table of connections, and the socket and its queues, which are still copied when a reply is
-      sent because the machine holds them while the socket works. And on a service's key, beside the
-      run-time linear mark.
+- [ ] Uniqueness contracts on the rest of the request path: the endpoint's table of connections, and the
+      socket and its queues. Their functions give back pairs (`Endpoint × Array Event`), and the checker sees
+      a contract only on a parameter, a result, a structure's field or an array's elements, so each needs a
+      result type of its own first, as `Wire.Fed` is. The socket's own functions still read a field while
+      holding the whole (`Socket.apply`), which copies the endpoint and its table on each packet. And on a
+      service's key, beside the run-time linear mark.
