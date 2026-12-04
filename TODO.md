@@ -81,6 +81,11 @@ the image.
 - [x] Lean images build on any host, given an unpacked x86-64 Linux Lean release (`scripts/build-bare`). The
       measurements that count are those of the image built on x86-64 Linux, as CI does.
 
+- [x] Uniqueness contracts, checked when the code is compiled (`@* T`, the `lean-unique` checker) and tested
+      when it runs. On the demo service's frames only: the bytes waiting in a decoder are added to in place,
+      and a connection's state is out of the machine's table while its service has it. As processes on both
+      runtimes (`serve-test`); not yet run under QEMU or in an enclave. The checker is not proved.
+
 ### Proofs about the runtime's Lean
 
 `Runtime/BigProofs.lean`, checked by the build, on Lean's three standard axioms. `Runtime/Utf8Proofs.lean`,
@@ -318,4 +323,7 @@ it does not remove these. Four things to do about them:
 
 ### Hardening the OS, before anything secret runs on it
 
-Nothing is open here.
+- [ ] Uniqueness contracts on the rest of the request path: the vsock packets (`Kernel/Vsock.lean`), the
+      endpoint's table of connections, and the socket and its queues, which are still copied when a reply is
+      sent because the machine holds them while the socket works. And on a service's key, beside the
+      run-time linear mark.

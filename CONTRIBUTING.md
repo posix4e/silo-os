@@ -27,9 +27,11 @@ was got wrong once.
   ```
   lake build
   .lake/build/bin/demo-test && .lake/build/bin/kernel-test && .lake/build/bin/vsock-test && .lake/build/bin/nsm-test
+  .lake/build/bin/serve-test 2>&1 | (! grep "shared RC")
   .lake/build/bin/sim-test .lake/build/bin/demo-sim
   python3 verify/test-verify-attestation     # needs verify/requirements.txt installed
-  for exe in rt-test big-test demo-sim; do scripts/build-min "$exe"; done
+  for exe in rt-test big-test demo-sim serve-test; do scripts/build-min "$exe"; done
+  .lake/build/bin/serve-test-min && ! .lake/build/bin/serve-test-min shared
   .lake/build/bin/rt-test | cmp - <(.lake/build/bin/rt-test-min)
   .lake/build/bin/big-test | cmp - <(.lake/build/bin/big-test-min)
   .lake/build/bin/sim-test .lake/build/bin/demo-sim-min
@@ -74,6 +76,15 @@ was got wrong once.
 - **Proofs stay out of what runs.** A file of proofs is imported by other proofs, never by code that ends up in an
   image: importing one links Lean's own tooling into the enclave. What a theorem assumes is a hypothesis in
   its statement, and the documents that cite it say so.
+- **What an image is built from is modules.** Every file an image links, down to the one with `main`, starts
+  with `module`. A program made of modules initialises only what its files need at run time, which is what
+  keeps a compile-time import such as the uniqueness checker out of the enclave. One ordinary file in the
+  chain and Lean initialises, and so links, everything that file imports. Proofs and tests are ordinary
+  files and may import what they like.
+- **`@* T` is a promise the build checks and the machine tests.** The call it leaves in the compiled code
+  stays there. `set_option unique.check false` is for a test that needs a contract broken, nowhere else.
+  A `claim%` is where the proof stops: each one is named, says in a comment why it holds, and has a test
+  that runs it on the minimal runtime, where a false one stops the machine.
 - **The runtime provides what is measured, no more.** A new runtime function is justified by
   `scripts/measure-runtime` showing compiled Lean needs it, and is held to Lean's own runtime by the
   differential tests.

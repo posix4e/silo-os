@@ -48,6 +48,13 @@ jobs:
         run: .lake/build/bin/driver-test
       - name: The attestation device's messages
         run: .lake/build/bin/nsm-test
+      # A service's claim that it holds a connection's state alone, on Lean's runtime, which prints a line
+      # when a claim is false and carries on. The minimal runtime's turn is below.
+      - name: A connection's state reaches its service unshared
+        run: |
+          .lake/build/bin/serve-test 2> claims.txt
+          ! grep "shared RC" claims.txt
+          .lake/build/bin/serve-test shared 2>&1 | grep -q "shared RC claim:a connection's bytes"
       - name: The service on Lean's runtime
         run: .lake/build/bin/sim-test .lake/build/bin/demo-sim
       - name: What the binary depends on
@@ -60,7 +67,13 @@ jobs:
       # a link error here.
       - name: Link against the minimal runtime
         run: |
-          for exe in rt-test big-test demo-sim; do scripts/build-min "$exe"; done
+          for exe in rt-test big-test demo-sim serve-test; do scripts/build-min "$exe"; done
+      # A uniqueness contract that is false stops the machine, naming the contract.
+      - name: On the minimal runtime a true claim passes and a false one stops the machine
+        run: |
+          .lake/build/bin/serve-test-min
+          if .lake/build/bin/serve-test-min shared > stopped.txt 2>&1; then echo "a false claim did not stop the machine"; exit 1; fi
+          grep -q "silo runtime: not the only reference: claim:a connection's bytes" stopped.txt
       - name: Self-test and big-number test give the same output on both runtimes
         run: |
           .lake/build/bin/rt-test > rt-reference.txt
