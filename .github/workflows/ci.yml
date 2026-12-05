@@ -38,6 +38,8 @@ jobs:
         run: scripts/fuzz-alloc 300 400 "$((16#${GITHUB_SHA:0:8}))"
       - name: Pure tests
         run: .lake/build/bin/demo-test
+      - name: What the request path costs (printed, not judged)
+        run: .lake/build/bin/bench 500
       - name: The command line and the queue layout
         run: .lake/build/bin/kernel-test
       - name: The vsock protocol, scenarios and fuzzer
