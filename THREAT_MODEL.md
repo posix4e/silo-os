@@ -179,8 +179,11 @@ is work an attacker can make the enclave do: a frame sent in sixteen pieces used
   bytes waiting in a decoder are added to in place, from the simulator's loop and from the machine's. And
   the bytes the kernel builds for the device: a vsock packet and a queue's descriptor are each written into
   one buffer made for them (`Kernel/Vsock.lean`, `Kernel/Virtq.lean`, `Bytes.lean`).
-- **What the checker is:** a compiler pass in a separate package, about 1,700 lines, not proved, built on
-  compiler internals, and found wrong three times so far by tests written against it. It runs when the code
+- **What the checker is:** a compiler pass in a separate package, about 2,300 lines, not proved, built on
+  compiler internals, and found wrong ten times so far: by tests written against it, by proving a model
+  of it, and by programs generated to break it. Six of the ten were about the elements of an array, which
+  nothing here puts under a contract. The pinned version has all ten fixed, and this code builds
+  unchanged under it. It runs when the code
   is compiled and none of it is in an image: the files an image is built from are modules, which initialise
   only what they need at run time, and the image's list of runtime functions (`rt/live-symbols/`) gained
   one. A wrong checker cannot put code in the enclave. It can call a value unique that is not.
@@ -196,8 +199,8 @@ is work an attacker can make the enclave do: a frame sent in sixteen pieces used
   against the parent is not a goal. Nothing a peer sends is known to make one fire.
 - **Not yet:** no secret is under `@*`, because the OS holds none; the run-time linear mark is still what a
   service uses for a key, and stays whatever the checker covers. The endpoint's table of connections and
-  the socket and its queues are not under contract: their functions give back pairs, which the checker
-  cannot see a contract through.
+  the socket and its queues are not under contract. Their functions give back pairs; the checker now
+  follows a contract one level into a pair, so that is no longer what stops it, and it is not done.
 
 ### A device that lies
 

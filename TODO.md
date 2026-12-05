@@ -325,9 +325,11 @@ it does not remove these. Four things to do about them:
 ### Hardening the OS, before anything secret runs on it
 
 - [ ] Uniqueness contracts on the rest of the request path: the endpoint's table of connections, and the
-      socket and its queues. Their functions give back pairs (`Endpoint × Array Event`), and the checker sees
-      a contract only on a parameter, a result, a structure's field or an array's elements, so each needs a
-      result type of its own first, as `Wire.Fed` is. Nothing is known to be copied there today: read in the
+      socket and its queues. Their functions give back pairs (`Endpoint × Array Event`). The checker now
+      follows a contract one level into a pair, an `Option` or an `Except` (`@* Endpoint × Array Event`),
+      so a result type of its own, as `Wire.Fed` is, is no longer needed first. One level only: a `for`
+      loop that returns early carries its variables two levels down, so such a loop over a `@*` value is
+      still written as a recursion (`decodeFrom` in `Bench.lean`). Nothing is known to be copied there today: read in the
       compiled code, the serving loop and `Socket.apply` hand the socket and the endpoint on unshared when
       the machine is. A contract would make that a thing the build checks. And on a service's key, beside
       the run-time linear mark.

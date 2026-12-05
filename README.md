@@ -84,6 +84,7 @@ each, and what is only tested, is in [TODO.md](TODO.md).
 ```
 lake build
 .lake/build/bin/demo-test
+.lake/build/bin/bench          # what the frame decoder costs on this machine; prints, judges nothing
 .lake/build/bin/kernel-test
 .lake/build/bin/vsock-test
 .lake/build/bin/nsm-test
