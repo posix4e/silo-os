@@ -26,8 +26,9 @@ def inPieces (b : ByteArray) (pieces : Nat) : Array ByteArray := Id.run do
   return out
 
 /-- Feeds the chunks from `i` on; the total size of the payloads that came out. Written as a
-recursion, not a `for` loop: a loop would carry the decoder inside its state, two levels down, and
-the checker follows a `@*` value one level into a result. -/
+recursion, not a `for` loop: the loop would return early on a fault, and a loop that does carries
+the decoder two levels down inside its state, where the checker follows a `@*` value one level into
+a result. -/
 def decodeFrom (chunks : @& Array ByteArray) (i : Nat) (decoder : @* Decoder) (total : Nat) : Nat :=
   if h : i < chunks.size then
     match decoder.feed chunks[i] with
