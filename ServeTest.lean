@@ -1,7 +1,6 @@
 module
 
 public import Kernel.Server
-public import Unique
 
 /-! # A connection's state reaches its service unshared
 

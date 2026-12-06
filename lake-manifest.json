@@ -1,16 +1,6 @@
 {"version": "1.3.0",
  "packagesDir": ".lake/packages",
- "packages":
- [{"url": "https://github.com/posix4e/lean-unique",
-   "type": "git",
-   "subDir": null,
-   "scope": "",
-   "rev": "b8865801f9e804b831da89c23bda901022712adb",
-   "name": "unique",
-   "manifestFile": "lake-manifest.json",
-   "inputRev": "b8865801f9e804b831da89c23bda901022712adb",
-   "inherited": false,
-   "configFile": "lakefile.toml"}],
+ "packages": [],
  "name": "«silo-os»",
  "lakeDir": ".lake",
  "fixedToolchain": false}

@@ -23,7 +23,7 @@ def maxPayload : Nat := 65536
 
 /-- `n` as four big-endian bytes. Only called with `n ≤ maxPayload`. -/
 def u32be (n : Nat) : @* ByteArray :=
-  ByteArray.empty
+  ByteArray.emptyWithCapacity 4
     |>.push (n >>> 24).toUInt8 |>.push (n >>> 16).toUInt8 |>.push (n >>> 8).toUInt8 |>.push n.toUInt8
 
 /-- The four bytes at `i` as a big-endian number. Only called with `i + 4 ≤ b.size`. -/
@@ -75,7 +75,7 @@ alone, before any of its payload is buffered, so `pending` never exceeds one fra
 
 The bytes are added to the decoder's own buffer. When they complete no frame, that buffer is what waits:
 nothing is copied. When they complete some, what is left after the last one is copied to a new buffer. -/
-def Decoder.feed (d : @* Decoder) (bytes : @& ByteArray) : Fed :=
+def Decoder.feed (d : @* Decoder) (bytes : @& ByteArray) : @* Fed :=
   let buf := d.pending ++ bytes
   match drain buf (buf.size / 5 + 1) 0 #[] with
   | .error why => .fault why

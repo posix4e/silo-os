@@ -1,7 +1,5 @@
 module
 
-public import Unique
-
 /-! # Byte arrays that are their holder's alone
 
 `@* ByteArray` in a signature is a byte array with exactly one reference (the `lean-unique` checker proves it

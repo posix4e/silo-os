@@ -10,6 +10,36 @@ service of your own on it, see "Building on it" below.
 
 Licensed under the GNU Affero General Public License, version 3 ([LICENSE](LICENSE)).
 
+## This branch: `unique-v2`
+
+This branch is not for merging. It builds silo-os with a Lean compiler that has the uniqueness annotations
+(`@* T`, `@*? T`, `claim% "name" e`) built in, in place of the separate `unique` package.
+
+That compiler is branch `uniqueness-v2` of [posix4e/lean4](https://github.com/posix4e/lean4) and has to be
+built locally. Once built, give it the name `lean-toolchain` asks for:
+
+```sh
+elan toolchain link lean4-unique-v2 <path to lean4>/build/release/stage1
+lake build Bytes Demo bench && .lake/build/bin/bench 500
+```
+
+CI cannot build this branch: the toolchain is published nowhere, so installing it fails.
+
+What builds: every default target, with the changes below and no others. `bench`, `demo-test` and `serve-test`
+run and pass.
+
+What changed from branch `unique-bump`, and why:
+
+- `lakefile.lean`, `lake-manifest.json`: the `unique` package is no longer required. The annotations are the
+  compiler's own syntax and need no import.
+- `Bytes.lean`, `ServeTest.lean`: `import Unique` removed, for the same reason.
+- `Demo/Wire.lean`, `u32be`: starts from `ByteArray.emptyWithCapacity 4`, not `ByteArray.empty`.
+  `ByteArray.empty` is one value shared by every use of it, so a result built from it cannot be declared `@*`.
+- `Demo/Wire.lean`, `Decoder.feed`: the result is declared `@* Fed`. Nothing is inferred from one declaration
+  to the next, so a result whose callers rely on it being unique has to say so; the callers pass the decoder
+  inside it on as `@*`.
+- `lean-toolchain`: names the local toolchain.
+
 ## The stack
 
 | Layer | Language | Contents |
