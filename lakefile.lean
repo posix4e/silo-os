@@ -188,3 +188,31 @@ lean_exe ask where
 @[default_target]
 lean_exe «sim-test» where
   root := `SimTest
+
+/-- The hosted machine with what the direct-memory experiment adds: device memory as numbers, buffers a
+device can be lent, and a device (rt/hosted/machine_direct.c). -/
+target machineDirectHosted pkg : System.FilePath := do
+  let src ← inputTextFile (pkg.dir / "rt" / "hosted" / "machine_direct.c")
+  buildO (pkg.buildDir / "rt" / "hosted" / "machine_direct.o") src
+    #["-I", (← getLeanIncludeDir).toString] #["-O2", "-fPIC"] "cc"
+
+/-- One packet out and one in, written four ways, for the two programs below. -/
+lean_lib DirectRig
+
+/-- Uses of a lent buffer that must not compile. -/
+@[default_target]
+lean_lib DirectCheck where
+  leanOptions := #[⟨`compiler.postponeCompile, false⟩]
+
+/-- A buffer lent to a device and not copied to it: that the four ways of driving a queue carry the same
+bytes, and that a device which lies cannot take the driver past a buffer. -/
+@[default_target]
+lean_exe «direct-test» where
+  root := `DirectTest
+  moreLinkObjs := #[machineDirectHosted]
+
+/-- What each of the four ways costs per packet. Prints numbers and fails only if a packet arrived wrong. -/
+@[default_target]
+lean_exe «direct-bench» where
+  root := `DirectBench
+  moreLinkObjs := #[machineDirectHosted]
