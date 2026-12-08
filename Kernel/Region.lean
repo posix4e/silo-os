@@ -31,10 +31,12 @@ A handle that is dropped gives its bytes back, wiped.
 
 ## Why a handle is a structure
 
-The obvious handle is an opaque type whose values the machine makes. The uniqueness check reads a mark
-only off a type it can open, and it drops a mark on an opaque type without a word, so `@*` on such a
-handle is not checked at all. A structure with a private constructor is a type it can open and nobody
-else can build. The second field is also what makes it a cell of its own and not the object inside it.
+The obvious handle is an opaque type whose values the machine makes. When this was written the
+uniqueness check dropped a mark on an opaque type without a word, so `@*` on such a handle was not
+checked at all, and the handle became a structure with a private constructor: a type the check could
+open and nobody else can build. The check honours a mark on an opaque type now, and a handle could be
+one. The structure is kept: its second field lets the size be read without a call, and makes the handle
+a cell of its own and not the object inside it.
 
 Every index and size is checked by the machine against the handle's own bounds, and one that is out of
 range stops the machine. -/

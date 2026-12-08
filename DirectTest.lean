@@ -233,9 +233,9 @@ def regionAcrossMachines : BaseIO Nat := do
 /-- A check, and whether it held. -/
 abbrev Results := Array (String × Bool)
 
-/-! The checks below are functions in `BaseIO` that say what held, and `main` reports it. There a region
-is made by a call. In `IO` it is made through a function lifted from `BaseIO`, and the uniqueness check
-does not always see through that (`DirectCheck.lean`, the last section). -/
+/-! The checks below are functions in `BaseIO` that say what held, and `main` reports it. They were
+written so when the uniqueness check did not always see through a function lifted from `BaseIO` into
+`IO` (`DirectCheck.lean`, the last section). It does now, and they could as well be in `IO`. -/
 
 /-- That a region reads back what was written to it, that one split in two and joined is the region it
 was, and that it gives its bytes back, wiped, however it goes. -/

@@ -220,20 +220,19 @@ structure Scribe where
 def Scribe.note (s : @* Scribe) (b : UInt8) : @* Scribe :=
   { s with page := s.page.set8 0 b, lines := s.lines + 1 }
 
-/-! # A use that is right and is refused
+/-! # A use that was refused though it is right
 
-Not a rule about regions: a gap in the check, kept here so that it is noticed when it closes.
+Not a rule about regions: a gap the check had, kept here so that it stays closed.
 
 `Region.new` is an action of `BaseIO`. Used in `IO` it goes through a small function that lifts it, and
-of three uses of the same action the compiler makes one such function. In `refusedThough` the second use
-reaches the check as a call of a function it was only handed, so the check cannot tell what the call
-returns and takes the new region to be held by someone else.
+of three uses of the same action the compiler makes one such function. In `threeAfterAnEarlyReturn` the
+second use reaches the check as a call of a function it was only handed. The check used to take what
+such a call returns to be held by someone else, and refused these lines.
 
-The verdict turns on things that have nothing to do with who holds the region. The same lines are
+The verdict turned on things that have nothing to do with who holds the region: the same lines were
 accepted without the `match` in front, with two regions where there are three, with three different
-sizes, with an action of `BaseIO` where `told` is, and in `BaseIO` altogether. A byte array from
-`Hw.buffer` is refused the same way. It errs on the safe side, and it is why the checks of
-`DirectTest.lean` are written in `BaseIO`. -/
+sizes, and in `BaseIO` altogether. The check now follows a function the compiler made to where it is
+applied, and all of these are accepted. -/
 
 @[noinline] def letGo (r : @* Region) : BaseIO Unit :=
   discard <| pure r.size
@@ -244,11 +243,8 @@ sizes, with an action of `BaseIO` where `told` is, and in `BaseIO` altogether. A
 @[noinline] def toldBase (holds : Bool) : BaseIO Unit :=
   discard <| pure holds
 
-/--
-error: `Kernel.Region.set8` needs `r` unique (`@*`), but in `refusedThough` the value passed may have another reference
--/
 #guard_msgs in
-def refusedThough (args : List String) : IO Unit := do
+def threeAfterAnEarlyReturn (args : List String) : IO Unit := do
   match args with
   | ["early"] => return
   | _ => pure ()
