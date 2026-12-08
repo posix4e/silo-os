@@ -12,11 +12,13 @@ it, so on a real machine that cannot be done. A *region* is the other way round.
 else, with nothing of Lean's beside them, and what Lean holds is a handle that says how many there are.
 Lean is never given the address.
 
-A byte array may be written in place when its reference count says nobody else holds it. A region has no
-count: two handles to the same bytes would be two writers. So a handle is made only by the machine
-(`rt/hosted/machine_region.c`), it cannot be copied, and every function that writes through one takes it
-`@*` and gives it back. A caller that keeps using a handle it gave away does not compile
-(`DirectCheck.lean`), and the machine checks again as the handle arrives.
+A byte array may be written in place when its reference count says nobody else holds it, and is copied
+first when it does not. A region cannot be copied from under a second holder: what that holder would see
+change is the memory itself. So there is one handle to a region's bytes, made by the machine
+(`rt/hosted/machine_region.c`), and every function that writes through it takes it `@*` and gives it
+back. A caller that keeps using a handle it gave away does not compile (`DirectCheck.lean`), and the
+machine stops if a handle arrives held by something else as well. A broken contract is here not a slower
+program but a stopped one.
 
 There are two kinds, by who else can write the bytes.
 

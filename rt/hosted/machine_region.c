@@ -11,11 +11,12 @@ region's size and, behind an object only this file opens, where the bytes are. E
 through a function here and is checked against the handle's own bounds, so a wrong index stops the machine
 as a wrong address does in rt/bare/hw.c.
 
-A byte array may be written in place when its reference count says nobody else holds it. A region has no
-count. What keeps two holders from writing the same bytes is that a handle cannot be copied: only this
-file makes one, and Lean's compiler refuses a program that uses one it has given away (`@*`,
-DirectCheck.lean). Every function here that changes a region checks it again as the handle arrives, the
-way silo_hw_lend does.
+A byte array may be written in place when its reference count says nobody else holds it, and is copied
+first when it does not. A region cannot be copied from under a second holder: what that holder would see
+change is the memory itself. So there is one handle to a region's bytes, made by this file. Lean's
+compiler refuses a program that uses a handle it has given away (`@*`, DirectCheck.lean), and every
+function here that changes a region stops the machine if the handle arrives held by something else as
+well, the way silo_hw_lend does.
 
 There are two pools of buffers, all of one size:
 
