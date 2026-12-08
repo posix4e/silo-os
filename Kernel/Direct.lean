@@ -1,5 +1,6 @@
 module
 
+public import Kernel.Region
 public import Kernel.Virtio
 public import Kernel.Vsock
 
@@ -21,7 +22,11 @@ The second is safe only if nobody else holds the buffer while the device has it,
 says. `Hw.lend` takes a `@* ByteArray`, so a caller that still holds the buffer, or uses it afterwards,
 does not compile (`DirectCheck.lean`). The machine checks it again when the buffer arrives.
 
-What is not built is in `rt/hosted/machine_direct.c`. -/
+A byte array is an object of Lean's heap, which a real device cannot be given. The last part of this
+file does the same with a region (`Kernel/Region.lean`): bytes in the memory devices reach, with a handle
+that `@*` keeps from being held twice.
+
+What is not built is in `rt/hosted/machine_direct.c` and `rt/hosted/machine_region.c`. -/
 
 @[expose] public section
 
@@ -69,6 +74,39 @@ namespace Kernel.Vsock
 /-- A packet's bytes, added to `out`. With room in `out`, nothing is allocated. -/
 def Packet.encodeInto (out : @* ByteArray) (p : Packet) : @* ByteArray :=
   p.header.put out ++ p.payload
+
+/-- The header's 44 bytes, written at the start of `out` a field at a time. -/
+def Header.store (out : @* DeviceRegion) (h : Header) : @* DeviceRegion :=
+  out
+    |>.set64 0 h.srcCid |>.set64 8 h.dstCid
+    |>.set32 16 h.srcPort |>.set32 20 h.dstPort
+    |>.set32 24 h.len |>.set16 28 h.type |>.set16 30 h.op
+    |>.set32 32 h.flags |>.set32 36 h.bufAlloc |>.set32 40 h.fwdCnt
+
+/-- The header at the start of `r`, read a field at a time. Only called with `headerSize ≤ r.size`. -/
+def Header.load (r : @& Region) : Header where
+  srcCid := r.get64 0
+  dstCid := r.get64 8
+  srcPort := r.get32 16
+  dstPort := r.get32 20
+  len := r.get32 24
+  type := r.get16 28
+  op := r.get16 30
+  flags := r.get32 32
+  bufAlloc := r.get32 36
+  fwdCnt := r.get32 40
+
+/-- What a device wrote at `address`, `written` bytes of it, as a packet. The header is copied into
+`scratch` and read there; the payload is copied once, into the bytes that are handed up. So no byte is
+read twice, and none is read where the device can still change it. `scratch` needs room for a header. -/
+def Packet.copyOut? (address : UInt64) (written : Nat) (scratch : @* Region) :
+    BaseIO (Option Packet × @* Region) := do
+  if written < headerSize then return (none, scratch)
+  let scratch ← Hw.copyOut address headerSize.toUSize scratch 0
+  let header := Header.load scratch
+  if written - headerSize != header.len.toNat then return (none, scratch)
+  let payload ← Hw.load (address + headerSize.toUInt64) (written - headerSize).toUSize
+  return (some { header, payload }, scratch)
 
 end Kernel.Vsock
 
@@ -145,5 +183,27 @@ def Queue.lent (q : Queue) (slot : Nat) : BaseIO Bool :=
 /-- The buffer of entry `slot`, back from the device, holding the first `written` bytes of it. -/
 def Queue.reclaim (q : Queue) (slot written : Nat) : BaseIO (@* ByteArray) :=
   Hw.reclaim (q.key slot) (min written q.bufferSize).toUSize
+
+/-! ## Regions that are lent
+
+The same as a lent buffer, with the bytes in the memory devices reach. A region does not say how much of
+it is in use, as a byte array's size does, so the length goes with it. -/
+
+/-- Lends `region` to the device as entry `slot`, for it to read the first `length` bytes, up to a
+buffer's size. -/
+def Queue.giveRegion (q : Queue) (slot : Nat) (region : @* DeviceRegion) (length : Nat) : BaseIO Queue := do
+  let length := min length q.bufferSize
+  let address ← region.lend (q.key slot) length.toUSize
+  let q ← q.postAt slot address length false
+  q.notify
+  return q
+
+/-- Whether entry `slot` has a region with the device, or resting with it. -/
+def Queue.lentRegion (q : Queue) (slot : Nat) : BaseIO Bool :=
+  DeviceRegion.isLent (q.key slot)
+
+/-- The region of entry `slot`, back from the device. -/
+def Queue.reclaimRegion (q : Queue) (slot : Nat) : BaseIO (@* DeviceRegion) :=
+  DeviceRegion.reclaim (q.key slot)
 
 end Kernel.Virtio

@@ -3,13 +3,17 @@
 #
 #   scripts/direct-count [<rounds> [<runs>]]
 #
-# Runs `direct-bench` once per case under `perf stat` and prints, per packet, what a run of <rounds>
-# packets takes less what a run of none takes, divided by <rounds>. Instructions executed in user mode do
-# not depend on what else the machine is doing, so two runs agree to a few per packet. Cycles do depend
-# on it, so each case is run <runs> times and the least is printed.
+# Runs `direct-bench` once per case under a counter and prints, per packet, what a run of <rounds>
+# packets takes less what a run of none takes, divided by <rounds>. Instructions executed do not depend
+# on what else the machine is doing, so two runs agree to a few per packet. Cycles do depend on it, so
+# each case, and its run of none, is run <runs> times and the least of each is taken.
 #
-# Needs Linux `perf` and leave to count (kernel.perf_event_paranoid at most 2). Run after
-# `lake build direct-bench`.
+# On Linux the counter is `perf stat`, in user mode, and needs leave to count
+# (kernel.perf_event_paranoid at most 2). On macOS it is `/usr/bin/time -l`, which counts the whole
+# process; the kernel's share is in the run of none and goes with it. The two machines' numbers are not
+# to be compared with each other: the instructions are not the same instructions.
+#
+# Run after `lake build direct-bench`.
 set -euo pipefail
 
 rounds="${1:-200000}"
@@ -17,46 +21,55 @@ runs="${2:-5}"
 bench=.lake/build/bin/direct-bench
 [ -x "$bench" ] || { echo "direct-count: no $bench (run: lake build direct-bench)" >&2; exit 2; }
 
-# Instructions and cycles of one run, in user mode.
-measure() {
-    perf stat -x, -e instructions:u,cycles:u "$bench" "$@" 2>&1 >/dev/null |
-        awk -F, '/instructions/ { i = $1 } /cycles/ { c = $1 } END { print i, c }'
+# Instructions and cycles of one run.
+if [ "$(uname)" = Darwin ]; then
+    measure() {
+        /usr/bin/time -l "$bench" "$@" 2>&1 >/dev/null |
+            awk '/instructions retired/ { i = $1 } /cycles elapsed/ { c = $1 } END { print i, c }'
+    }
+else
+    measure() {
+        perf stat -x, -e instructions:u,cycles:u "$bench" "$@" 2>&1 >/dev/null |
+            awk -F, '/instructions/ { i = $1 } /cycles/ { c = $1 } END { print i, c }'
+    }
+fi
+
+ways="today tidy direct-send direct region packet-only region-only"
+payloads="0 48 1024 8148"
+
+heading() {
+    echo "$1, by payload in bytes"
+    printf '  %12s' ""
+    for payload in $payloads; do printf '%10s' "$payload"; done
+    printf '\n'
 }
 
-ways="today tidy direct-send direct packet-only"
-payloads="0 48 1024 8148"
-declare -A instructions cycles
+# The two tables are filled a row at a time, and printed when both are whole.
+instructions=""
+cycles=""
 for direction in send receive; do
+    instructions+="$(heading "$direction")"$'\n'
+    cycles+="$(heading "$direction")"$'\n'
     for way in $ways; do
+        instructions+="$(printf '  %12s' "$way")"
+        cycles+="$(printf '  %12s' "$way")"
         for payload in $payloads; do
-            read -r none_i none_c < <(measure "$way" "$direction" "$payload" 0)
-            least=
+            least= least_none=
             for _ in $(seq "$runs"); do
+                read -r none_i none_c < <(measure "$way" "$direction" "$payload" 0)
+                if [ -z "$least_none" ] || [ "$none_c" -lt "$least_none" ]; then least_none="$none_c"; fi
                 read -r all_i all_c < <(measure "$way" "$direction" "$payload" "$rounds")
                 if [ -z "$least" ] || [ "$all_c" -lt "$least" ]; then least="$all_c"; fi
             done
-            instructions[$direction,$way,$payload]=$(( (all_i - none_i) / rounds ))
-            cycles[$direction,$way,$payload]=$(( (least - none_c) / rounds ))
+            instructions+="$(printf '%10s' $(( (all_i - none_i) / rounds )))"
+            cycles+="$(printf '%10s' $(( (least - least_none) / rounds )))"
         done
+        instructions+=$'\n'
+        cycles+=$'\n'
     done
 done
 
-table() {
-    local -n counts="$1"
-    for direction in send receive; do
-        echo "$direction, by payload in bytes"
-        printf '  %12s' ""
-        for payload in $payloads; do printf '%10s' "$payload"; done
-        printf '\n'
-        for way in $ways; do
-            printf '  %12s' "$way"
-            for payload in $payloads; do printf '%10s' "${counts[$direction,$way,$payload]}"; done
-            printf '\n'
-        done
-    done
-}
-
 echo "one packet through a queue, instructions per packet over $rounds rounds"
-table instructions
+printf '%s' "$instructions"
 echo "one packet through a queue, cycles per packet over $rounds rounds, least of $runs runs"
-table cycles
+printf '%s' "$cycles"

@@ -14,7 +14,8 @@ bytes move in and out of device memory as copies. What is added is for measuring
 
 A lent buffer is an ordinary object of Lean's heap here. On a real machine it would have to lie in the
 memory shared with devices, with its header outside it, and the allocator would have to know it. None of
-that is built: this answers whether it would be worth building.
+that is built here: this answers whether it would be worth building. machine_region.c, which takes this
+file in, builds it for this machine.
 
 Used by direct-test and direct-bench only. Little-endian, as everything virtio is.
 */

@@ -3,7 +3,11 @@ open Lake DSL
 
 /-! silo-os: a Lean unikernel for AWS Nitro Enclaves (see README.md). -/
 
-package «silo-os»
+/-- `lake build -R -Kmarkers=1 <target>` keeps the run-time marker of every `@*` contract, so that a
+contract the check accepted and the compiled code breaks prints `shared RC uniq:…` when it runs. `-R`
+again without it goes back. -/
+package «silo-os» where
+  leanOptions := if (get_config? markers).isSome then #[⟨`compiler.unique.debug, true⟩] else #[]
 
 /-- Byte arrays that are their holder's alone: making one, and taking a piece of one. -/
 @[default_target]
@@ -190,10 +194,11 @@ lean_exe «sim-test» where
   root := `SimTest
 
 /-- The hosted machine with what the direct-memory experiment adds: device memory as numbers, buffers a
-device can be lent, and a device (rt/hosted/machine_direct.c). -/
+device can be lent, a device (rt/hosted/machine_direct.c), and memory outside Lean's heap
+(rt/hosted/machine_region.c, which is the one file compiled: it takes the others in). -/
 target machineDirectHosted pkg : System.FilePath := do
-  let src ← inputTextFile (pkg.dir / "rt" / "hosted" / "machine_direct.c")
-  buildO (pkg.buildDir / "rt" / "hosted" / "machine_direct.o") src
+  let src ← inputTextFile (pkg.dir / "rt" / "hosted" / "machine_region.c")
+  buildO (pkg.buildDir / "rt" / "hosted" / "machine_region.o") src
     #["-I", (← getLeanIncludeDir).toString] #["-O2", "-fPIC"] "cc"
 
 /-- One packet out and one in, written four ways, for the two programs below. -/
