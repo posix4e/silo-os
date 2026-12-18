@@ -11,6 +11,7 @@ Linked into the simulator on either runtime; Lean's own runtime simply never cal
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/random.h>
+#include <time.h>
 #include <unistd.h>
 
 lean_object * lean_mk_io_user_error(lean_object * message);
@@ -114,4 +115,10 @@ lean_obj_res silo_hw_load(uint64_t address, size_t size) { (void)address; (void)
 lean_obj_res silo_hw_store(uint64_t address, b_lean_obj_arg bytes) { (void)address; (void)bytes; no_hardware(); }
 lean_obj_res silo_hw_command_line(void) { return lean_alloc_sarray(1, 0, 0); }
 lean_obj_res silo_hw_pause(void) { return lean_box(0); }
+uint64_t silo_hw_rdtsc(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+uint64_t silo_hw_tsc_khz(void) { return 1000000ull; }
 uint32_t silo_check(void) { no_hardware(); }
